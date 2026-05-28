@@ -65,5 +65,9 @@ export function consoleReporter(event) {
   } else if (event.type === 'fail') {
     process.exitCode = 1
     process.stderr.write(`\x1b[31m${indent}✘ ${event.label}\n${indent}  ${event.error?.stack ?? event.error}\x1b[0m\n`)
+  } else if (event.type === 'skip') {
+    process.stdout.write(`\x1b[36m${indent}- ${event.label} (skipped)\x1b[0m\n`)
+  } else if (event.type === 'todo') {
+    process.stdout.write(`\x1b[35m${indent}☐ ${event.label} (todo)\x1b[0m\n`)
   }
 }
