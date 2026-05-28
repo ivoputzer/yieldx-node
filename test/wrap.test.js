@@ -2,10 +2,10 @@ import { strictEqual, ok, rejects } from 'node:assert'
 import { wrap, run, consoleReporter } from '../index.js'
 
 if (import.meta.main) {
-  run(import.meta.filename, test, 1, consoleReporter)
+  run(import.meta.filename, suite, 1, consoleReporter)
 }
 
-export default async function* test () {
+export default async function* suite () {
   yield ['.wrap(tests, before, after)', function* () {
 
     yield ['Injects and merges state downstream', async ({ signal }) => {

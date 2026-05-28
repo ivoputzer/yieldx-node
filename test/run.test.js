@@ -2,7 +2,7 @@ import { strictEqual, ok, deepStrictEqual } from 'node:assert'
 import { run, consoleReporter } from '../index.js'
 
 if (import.meta.main) {
-  run(import.meta.filename, test, 1, consoleReporter)
+  run(import.meta.filename, suite, 1, consoleReporter)
 }
 
 // Minimal event capturer to spy on the engine's internal state
@@ -11,7 +11,7 @@ const createCapturer = () => {
   return [events, (event) => events.push(event)]
 }
 
-export default async function * test () {
+export default async function * suite () {
   yield ['.run(label, fn, concurrency)', function* () {
 
     yield ['Emits pass/fail events for single tasks', async () => {
