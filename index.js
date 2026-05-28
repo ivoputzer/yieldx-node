@@ -1,3 +1,17 @@
+export function* wrap(tests, before = async () => {}, after = async () => {}) {
+  for (const [name, fn, options] of tests) {
+    yield [name, async context => {
+      const { ...state } = await before(context) ?? {}
+      const merged = {...context, ...state}
+      try {
+        await fn(merged)
+      } finally {
+        await after(merged)
+      }
+    }, options]
+  }
+}
+
 export async function run(label, task, opts = {}, emit, depth = 0) {
   if (task?.constructor?.name.includes('Generator')) {
     emit?.({ type: 'suite', label, depth })
