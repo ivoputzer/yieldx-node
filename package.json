@@ -5,8 +5,11 @@
   "type": "module",
   "bin": "bin/yieldx.js",
   "scripts": {},
+  "engines": {
+    "node": ">=24.16.0"
+  },
   "devEngines": {
-    "node": ">=v26.0.0"
+    "node": ">=26.0.0"
   },
   "optionalDependencies": {
     "@types/node": "^25.9.1",
