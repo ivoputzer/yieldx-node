@@ -1,0 +1,5 @@
+test/
+*.info
+*.tgz
+*.md
+!readme.md
