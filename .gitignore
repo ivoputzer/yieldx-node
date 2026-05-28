@@ -1,2 +1,4 @@
 *.md
 !readme.md
+
+package-lock.json
