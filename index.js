@@ -34,12 +34,16 @@ export async function run(label, task, opts = {}, emit, depth = 0) {
   if (task?.constructor?.name.includes('Generator')) {
     emit?.({ type: 'suite', label, depth })
     const iterator = task()
-
     return Promise.all(Array.from({ length: opts.concurrency || 1 }, async () => {
       for await (const [l, fn, childOpts] of iterator) {
         await run(l, fn, { ...opts, ...childOpts }, emit, depth + 1)
       }
     }))
+  }
+
+  if (opts.skip || opts.todo || !task) {
+    emit?.({ type: opts.todo || !task ? 'todo' : 'skip', label, depth })
+    return
   }
 
   const start = performance.now()
