@@ -1,8 +1,8 @@
-import { strictEqual, ok, deepStrictEqual } from 'node:assert'
-import { run, consoleReporter } from '../index.js'
+import { strictEqual, ok, match, deepStrictEqual } from 'node:assert'
+import { run, createConsoleReporter } from '../index.js'
 
 if (import.meta.main) {
-  run(import.meta.filename, suite, 1, consoleReporter)
+  run(import.meta.filename, suite, 1, createConsoleReporter())
 }
 
 // Minimal event capturer to spy on the engine's internal state
@@ -12,8 +12,7 @@ const createCapturer = () => {
 }
 
 export default async function * suite () {
-  yield ['.run(label, fn, concurrency)', function* () {
-
+  yield ['.run(label, fn, concurrency)', function * () {
     yield ['Emits pass/fail events for single tasks', async () => {
       const [events, emit] = createCapturer()
 
@@ -34,7 +33,7 @@ export default async function * suite () {
     yield ['Recursively unwraps generators and increments depth', async () => {
       const [events, emit] = createCapturer()
 
-      async function* NestedSuite() {
+      async function * NestedSuite () {
         yield ['Inner Task', () => {}]
       }
 
@@ -56,18 +55,18 @@ export default async function * suite () {
       let running = 0
       let maxRunning = 0
 
-      async function* ConcurrentSuite() {
+      async function * ConcurrentSuite () {
         // We yield two tasks that each take 20ms
         yield ['Task A', async () => {
           running++
           maxRunning = Math.max(maxRunning, running)
-          await new Promise(r => setTimeout(r, 20))
+          await new Promise(resolve => setTimeout(resolve, 20))
           running--
         }]
         yield ['Task B', async () => {
           running++
           maxRunning = Math.max(maxRunning, running)
-          await new Promise(r => setTimeout(r, 20))
+          await new Promise(resolve => setTimeout(resolve, 20))
           running--
         }]
       }
@@ -102,17 +101,17 @@ export default async function * suite () {
 
       // 2. Verify the engine captured the cascaded failure
       strictEqual(events[0].type, 'fail')
-      ok(events[0].error.message.includes('Timeout: 10ms exceeded'))
+      match(events[0].error.message, /Timeout: 10ms exceeded/)
     }]
 
     yield ['Overrides options dynamically per-yield', async () => {
       const [events, emit] = createCapturer()
 
-      async function* DynamicSuite() {
+      async function * DynamicSuite () {
         // Inherits default concurrency, but overrides timeout to 50ms
         yield ['Custom Timeout', async ({ signal }) => {
-           // We'll sleep for 20ms. If the default 5ms timeout applied, it would fail.
-           await new Promise(r => setTimeout(r, 20))
+          // We'll sleep for 20ms. If the default 5ms timeout applied, it would fail.
+          await new Promise(resolve => setTimeout(resolve, 20))
         }, { timeout: 50 }]
       }
 

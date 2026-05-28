@@ -1,13 +1,12 @@
 import { strictEqual, ok, rejects } from 'node:assert'
-import { wrap, run, consoleReporter } from '../index.js'
+import { wrap, run, createConsoleReporter } from '../index.js'
 
 if (import.meta.main) {
-  run(import.meta.filename, suite, 1, consoleReporter)
+  run(import.meta.filename, suite, 1, createConsoleReporter())
 }
 
-export default async function* suite () {
-  yield ['.wrap(tests, before, after)', function* () {
-
+export default async function * suite () {
+  yield ['.wrap(tests, before, after)', function * () {
     yield ['Injects and merges state downstream', async ({ signal }) => {
       const tests = [
         ['dummy', async (ctx) => {
@@ -22,7 +21,7 @@ export default async function* suite () {
 
       const [[, fn]] = Array.from(wrappedIterator) // Pull the wrapped test
       await fn({ signal }) // Simulate engine invocation
-    }]
+    }, { timeout: 10 }]
 
     yield ['Guarantees teardown execution even on failure', async () => {
       let teardownCalled = false

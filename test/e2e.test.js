@@ -1,12 +1,14 @@
-import { ok, fail, strictEqual } from 'node:assert'
+import { ok, fail, match, strictEqual, rejects } from 'node:assert/strict'
 import { setTimeout } from 'node:timers/promises'
 import { EventEmitter } from 'node:events'
-import { run, consoleReporter} from './index.js'
+import { run, consoleReporter } from '../index.js'
 
-run('YieldX Engine Validation', TestSuite, 1, consoleReporter)
+if (import.meta.main) {
+  run(import.meta.filename, End2End, 1, consoleReporter)
+}
 
-async function* TestSuite() {
-  yield ['Structural Mechanics', function* () {
+export default async function * End2End () {
+  yield ['Structural Mechanics', function * () {
     yield ['Executes synchronous tasks', () => {
       ok(true)
     }]
@@ -17,39 +19,16 @@ async function* TestSuite() {
     }]
   }]
 
-  // yield ['Isolation & Concurrency', async function* () {
-  //   let sharedState = 0
-
-  //   // yield ['Worker 0 errors without crashing workers', async () => {
-  //   //   fail('boom.')
-  //   // }]
-
-  //   yield ['Worker 1 mutates state', async () => {
-  //     await setTimeout(10)
-  //     sharedState += 1
-  //     strictEqual(sharedState, 1)
-  //   }]
-
-  //   yield ['Worker 2 isolates state (fails if concurrency=1, passes if >1)', async () => {
-  //     // Because tests are pulled concurrently, this worker won't see Worker 1's delay
-  //     strictEqual(sharedState, 0)
-  //   }]
-  // }, 2] // <- Overriding concurrency to 1 for this specific suite
-
-
-  yield ['Modern Cancellation (Timeouts & Signals)', function* () {
+  yield ['Modern Cancellation (Timeouts & Signals)', function * () {
     yield ['Native AbortSignal integration', async ({ signal }) => {
-      // The signal is wired natively into the engine.
-      // If options.timeout is reached, this rejects automatically.
-      await new Promise((resolve, reject) => {
-        const timer = global.setTimeout(resolve, 10)
-        signal.addEventListener('abort', () => {
-          global.clearTimeout(timer)
-          reject(signal.reason)
-        })
-      })
-      ok(!signal.aborted)
-    }]
+      try {
+        await setTimeout(10, null, { signal })
+      } catch (error) {
+        ok(signal.aborted)
+        match(error.message, /The operation was aborted/)
+        match(error.cause.message, /Timeout: \d+ms exceeded/)
+      }
+    }, { timeout: 5 }]
 
     yield ['Fails gracefully on timeout', async ({ signal }) => {
       strictEqual(signal.aborted, false)
@@ -58,9 +37,9 @@ async function* TestSuite() {
     }, { timeout: 5 }]
   }]
 
-  yield ['Composition over Hooks (beforeEach paradigm)', function* () {
+  yield ['Composition over Hooks (beforeEach paradigm)', function * () {
     // We wrap our tests in our Higher Order Generator
-    yield* withDatabase([
+    yield * withDatabase([
       ['Test 1: Mutates DB', async ({ db }) => {
         db.data.push(1)
         strictEqual(db.data.length, 1)
@@ -73,7 +52,7 @@ async function* TestSuite() {
     ])
   }]
 
-  yield ['The Infinite Stream Paradigm', async function* () {
+  yield ['The Infinite Stream Paradigm', async function * () {
     const emitter = new EventEmitter()
 
     // Simulating a live websocket
@@ -89,7 +68,7 @@ async function* TestSuite() {
     }
   }]
 
-  yield ['Native V8 Language Features', async function* () {
+  yield ['Native V8 Language Features', async function * () {
     // Native Setup (beforeAll)
     const dbConnection = { active: true }
 
@@ -98,12 +77,11 @@ async function* TestSuite() {
         ok(dbConnection.active, 'Database should be active')
       }]
 
-      yield ['Generative Fuzzing Loop (100 inline tests)', function* () {
+      yield ['Generative Fuzzing Loop (100 inline tests)', function * () {
         for (let i = 0; i < 10; i++) {
           yield [`Fuzzing case ${i}`, () => strictEqual(typeof i, 'number')]
         }
-      }, 10] // Fuzzing loop processed by 10 parallel workers
-
+      }, { concurrency: 2 }] // Fuzzing loop processed by 10 parallel workers
     } finally {
       // Native Teardown (afterAll)
       dbConnection.active = false
@@ -113,11 +91,29 @@ async function* TestSuite() {
       strictEqual(dbConnection.active, false)
     }]
   }]
+
+  yield ['Isolation & Concurrency', async function * () {
+    let sharedState = 0
+
+    yield ['Worker 0 errors without crashing workers', async () => {
+      fail('boom.')
+    }, { skip: true }]
+
+    yield ['Worker 1 mutates state', async () => {
+      await setTimeout(10)
+      sharedState += 1
+      strictEqual(sharedState, 1)
+    }]
+
+    yield ['Worker 2 isolates state (fails if concurrency=1, passes if >1)', async () => {
+      // Because tests are pulled concurrently, this worker won't see Worker 1's delay
+      strictEqual(sharedState, 0)
+    }]
+  }, { concurrency: 2 }] // <- Overriding concurrency to 1 for this specific suite
 }
 
-
 // Instead of magical hooks, we compose tests cleanly.
-function* withDatabase(tests) {
+function * withDatabase (tests) {
   for (const [name, fn] of tests) {
     yield [name, async (ctx) => {
       const db = { connected: true, data: [] } // Native Setup (beforeEach)
@@ -130,10 +126,11 @@ function* withDatabase(tests) {
   }
 }
 
-async function* on(emitter, event) {
+async function * on (emitter, event) {
   let done = false
   emitter.once('close', () => { done = true })
-  while (!done) {
+  while (true) {
+    if (done) break
     yield await new Promise(resolve => emitter.once(event, resolve))
   }
 }
