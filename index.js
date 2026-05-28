@@ -1,4 +1,18 @@
-export function* wrap(tests, before = async () => {}, after = async () => {}) {
+export const retry = (times, fn) => async (ctx) => {
+  let lastError
+  for (let i = 0; i < times; i++) {
+    try { return await fn(ctx) } catch (err) { lastError = err }
+  }
+  throw lastError
+}
+
+export function* fuzz(dataset, labelFn, testFn, opts = {}) {
+  for (const data of dataset) {
+    yield [labelFn(data), (ctx) => testFn(data, ctx), opts]
+  }
+}
+
+export function* wrap(tests, before = async () => { }, after = async () => { }) {
   for (const [name, fn, options] of tests) {
     yield [name, async context => {
       const { ...state } = await before(context) ?? {}
@@ -11,6 +25,10 @@ export function* wrap(tests, before = async () => {}, after = async () => {}) {
     }, options]
   }
 }
+
+export const test = (str, ...args) => (task, opts = {}) => [String.raw({ raw: str }, ...args), task, opts]
+export const skip = (str, ...args) => (task, opts = {}) => [String.raw({ raw: str }, ...args), task, { ...opts, skip: true }]
+export const todo = (str, ...args) => (task, opts = {}) => [String.raw({ raw: str }, ...args), task, { ...opts, todo: true }]
 
 export async function run(label, task, opts = {}, emit, depth = 0) {
   if (task?.constructor?.name.includes('Generator')) {
