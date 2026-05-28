@@ -1,21 +1,26 @@
-export async function run(label, task, concurrency = 1, emit, depth = 0) {
+export async function run(label, task, opts = {}, emit, depth = 0) {
   if (task?.constructor?.name.includes('Generator')) {
     emit?.({ type: 'suite', label, depth })
     const iterator = task()
-    const workers = Array.from({ length: concurrency }, async () => {
-      for await (const [label, task, childConcurrency] of iterator) {
-        await run(label, task, childConcurrency ?? concurrency, emit, depth + 1)
+
+    return Promise.all(Array.from({ length: opts.concurrency || 1 }, async () => {
+      for await (const [l, fn, childOpts] of iterator) {
+        await run(l, fn, { ...opts, ...childOpts }, emit, depth + 1)
       }
-    })
-    return await Promise.all(workers)
+    }))
   }
 
   const start = performance.now()
+  const controller = new AbortController()
+  const timer = opts.timeout ? setTimeout(() => controller.abort(new Error('Timeout exceeded')), opts.timeout) : null
+
   try {
-    await task()
+    await task({ signal: controller.signal })
     emit?.({ type: 'pass', label, depth, duration: performance.now() - start })
   } catch (error) {
     emit?.({ type: 'fail', label, depth, error, duration: performance.now() - start })
+  } finally {
+    if (timer) clearTimeout(timer)
   }
 }
 
