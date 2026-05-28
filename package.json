@@ -2,5 +2,15 @@
   "name": "yieldx",
   "version": "0.0.0-draft.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "bin": "bin/yieldx.js",
+  "scripts": {},
+  "devEngines": {
+    "node": ">=v26.0.0"
+  },
+  "optionalDependencies": {
+    "@types/node": "^25.9.1",
+    "eslint": "^9.39.4",
+    "neostandard": "^0.13.0"
+  }
 }
