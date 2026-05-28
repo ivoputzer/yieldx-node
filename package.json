@@ -5,6 +5,11 @@
   "type": "module",
   "bin": "bin/yieldx.js",
   "scripts": {},
+  "exports": {
+    ".": "./index.js",
+    "./compat": "./compat/index.js",
+    "./register": "./compat/register.js"
+  },
   "engines": {
     "node": ">=24.16.0"
   },
