@@ -12,7 +12,7 @@ export async function run(label, task, opts = {}, emit, depth = 0) {
 
   const start = performance.now()
   const controller = new AbortController()
-  const timer = opts.timeout ? setTimeout(() => controller.abort(new Error('Timeout exceeded')), opts.timeout) : null
+  const timer = opts.timeout ? setTimeout(() => controller.abort(new Error(`Timeout: ${opts.timeout}ms exceeded`)), opts.timeout) : null
 
   try {
     await task({ signal: controller.signal })
