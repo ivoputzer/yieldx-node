@@ -1,21 +1,78 @@
-export const retry = (times, fn) => async (ctx) => {
-  let lastError
-  for (let i = 0; i < times; i++) {
-    try { return await fn(ctx) } catch (err) { lastError = err }
+// DSL
+export const test = (str, ...args) => (task, options = {}) => [String.raw({ raw: str }, ...args), task, options]
+export const skip = (str, ...args) => (task, options = {}) => [String.raw({ raw: str }, ...args), task, { ...options, skip: true }]
+export const todo = (str, ...args) => (task, options = {}) => [String.raw({ raw: str }, ...args), task, { ...options, todo: true }]
+
+// PRIMITIVE
+export async function run (label, task, options = {}, notify = () => {}, depth = 0) {
+  if (task?.constructor?.name.includes('Generator')) {
+    notify?.({ type: 'suite', label, depth })
+    const iterator = task()
+    return Promise.all(
+      Array.from({ length: options.concurrency || 1 }, async () => {
+        for await (const [l, fn, childOptions] of iterator) {
+          await run(l, fn, { ...options, ...childOptions }, notify, depth + 1)
+        }
+      })
+    )
   }
-  throw lastError
+
+  if (options.skip || options.todo || !task) {
+    notify?.({ type: options.todo || !task ? 'todo' : 'skip', label, depth })
+    return
+  }
+
+  const start = performance.now()
+
+  let timeoutController = null
+  let timeoutTimer = null
+
+  if (options.timeout) {
+    // not all tests use timeout/signal yet AbortController invocation is heavy
+    timeoutController = new AbortController()
+    timeoutTimer = setTimeout(() => timeoutController.abort(new Error(`Timeout: ${options.timeout}ms exceeded`)), options.timeout)
+  }
+
+  try {
+    await task({
+      signal: timeoutController?.signal,
+      mock: undefined, // todo
+      log: undefined, // todo
+      deffered: undefined // todo
+    })
+    notify?.({ type: 'pass', label, depth, duration: performance.now() - start })
+  } catch (error) {
+    notify?.({ type: 'fail', label, depth, error, duration: performance.now() - start })
+  } finally {
+    if (timeoutTimer) clearTimeout(timeoutTimer)
+  }
 }
 
-export function * fuzz (dataset, labelFn, testFn, opts = {}) {
+// HELPERS
+export function retry (n, fn) {
+  return async (context) => {
+    let lastError
+    for (let i = 0; i < n; i++) {
+      try {
+        return await fn(context)
+      } catch (error) {
+        lastError = error
+      }
+    }
+    throw lastError
+  }
+}
+
+export function * fuzz (dataset, labelFn, testFn, options = {}) {
   for (const data of dataset) {
-    yield [labelFn(data), (ctx) => testFn(data, ctx), opts]
+    yield [labelFn(data), (context) => testFn(data, context), options]
   }
 }
 
 export function * wrap (tests, before = async () => { }, after = async () => { }) {
   for (const [name, fn, options] of tests) {
     yield [name, async context => {
-      const { ...state } = await before(context) ?? {}
+      const { ...state } = await before(context) ?? {} // todo: eventually we should accept mutations on the context also
       const merged = { ...context, ...state }
       try {
         await fn(merged)
@@ -23,40 +80,6 @@ export function * wrap (tests, before = async () => { }, after = async () => { }
         await after(merged)
       }
     }, options]
-  }
-}
-
-export const test = (str, ...args) => (task, opts = {}) => [String.raw({ raw: str }, ...args), task, opts]
-export const skip = (str, ...args) => (task, opts = {}) => [String.raw({ raw: str }, ...args), task, { ...opts, skip: true }]
-export const todo = (str, ...args) => (task, opts = {}) => [String.raw({ raw: str }, ...args), task, { ...opts, todo: true }]
-
-export async function run (label, task, opts = {}, emit, depth = 0) {
-  if (task?.constructor?.name.includes('Generator')) {
-    emit?.({ type: 'suite', label, depth })
-    const iterator = task()
-    return Promise.all(Array.from({ length: opts.concurrency || 1 }, async () => {
-      for await (const [l, fn, childOpts] of iterator) {
-        await run(l, fn, { ...opts, ...childOpts }, emit, depth + 1)
-      }
-    }))
-  }
-
-  if (opts.skip || opts.todo || !task) {
-    emit?.({ type: opts.todo || !task ? 'todo' : 'skip', label, depth })
-    return
-  }
-
-  const start = performance.now()
-  const controller = new AbortController()
-  const timer = opts.timeout ? setTimeout(() => controller.abort(new Error(`Timeout: ${opts.timeout}ms exceeded`)), opts.timeout) : null
-
-  try {
-    await task({ signal: controller.signal })
-    emit?.({ type: 'pass', label, depth, duration: performance.now() - start })
-  } catch (error) {
-    emit?.({ type: 'fail', label, depth, error, duration: performance.now() - start })
-  } finally {
-    if (timer) clearTimeout(timer)
   }
 }
 
@@ -116,3 +139,9 @@ export const createJsonlReporter = (stream = process.stdout) => {
 
 // @deprecated
 export const consoleReporter = createConsoleReporter()
+
+// @deprecated
+export const jsonlReporter = createJsonlReporter()
+
+// @deprecated
+export const dotReporter = createDotReporter()
