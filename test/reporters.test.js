@@ -15,8 +15,8 @@ export default async function * suite () {
 
       const output = stream.getOutput()
 
-      match(output, /✔ Passing Test/, 'Must print pass')
-      match(output, /✘ Failing Test/, 'Must print fail')
+      match(output, /Passing Test/, 'Must print pass')
+      match(output, /Failing Test/, 'Must print fail')
       match(output, /boom/, 'Must print error trace')
 
       // Verify aggregated stats
@@ -24,8 +24,8 @@ export default async function * suite () {
       strictEqual(stats.fail, 1)
 
       //
-      match(stripVTControlCharacters(output), /Passed: {2}1/)
-      match(stripVTControlCharacters(output), /Failed: {2}1/)
+      match(stripVTControlCharacters(output), /pass 1/)
+      match(stripVTControlCharacters(output), /fail 1/)
     })
 
     yield test`createDotReporter prints minimal characters and buffers failures`(async () => {

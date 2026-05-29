@@ -108,12 +108,6 @@ export const formatSummary = (stats, duration) => `
 ℹ skipped ${stats.skip}
 ℹ todo ${stats.todo}
 ℹ duration_ms ${duration.toFixed(6)}\n`
-// \x1b[1m\x1b[34mSummary\x1b[0m
-// \x1b[32m✔ Passed:\x1b[0m  ${stats.pass}
-// \x1b[31m✘ Failed:\x1b[0m  ${stats.fail}
-// \x1b[36m- Skipped:\x1b[0m ${stats.skip}
-// \x1b[35m☐ Todo:\x1b[0m    ${stats.todo}
-// \x1b[90m⏱ Time:\x1b[0m    ${duration.toFixed(2)}ms
 
 export const createConsoleReporter = (stream = process.stdout) => {
   const stats = { pass: 0, fail: 0, skip: 0, todo: 0, suite: 0 }
