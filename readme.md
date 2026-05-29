@@ -67,10 +67,10 @@ import { test, skip, todo } from 'yieldx'
 
 export default async function* () {
   yield test`Core Mechanics` (async function* () {
-    
+
     yield test`Executes async code flawlessly` (async ({ signal }) => {
       strictEqual(1, 1)
-    }, { timeout: 500 }) 
+    }, { timeout: 500 })
 
     yield skip`Flaky legacy parser` (async () => {
       throw new Error('This will not run, but will report as skipped.')
@@ -132,7 +132,7 @@ import { wrap, test } from 'yieldx'
 
 export default async function* () {
   yield test`Database operations` (function* () {
-    
+
     const operations = function* () {
       yield test`Insert user` (async ({ db }) => db.insert('John'))
       yield test`Delete user` (async ({ db }) => db.delete('John'))
@@ -209,15 +209,16 @@ npx yieldx -m "auth\.test\.js$"
 
 ## Legacy Bridge
 If you want to run your tests in a legacy bdd environment like `node:test` we provide a simple bridge for doing it.
-
 ```javascript
 import { describe, it } from 'node:test'
 import { toLegacy } from 'yieldx/compat'
+import defaultTestSuiteGenerator from './suite.yield.js'
+ // converts the yield based test into legacy ast blocks at runtime
+await toNative('Root Label', defaultTestSuiteGenerator)
+// the resulting file can be safely used via `node --test suite.test.js` to run tests using node:test runner
+```
 
-import defaultTestSuiteGenerator from './suite.yieldx.test.js'
-
-// converts the stream into legacy ast blocks at runtime
-await toLegacy(defaultTestSuiteGenerator, { describe, it })
-
-// you can run this file using node --test suite.test.js directly
+Which is equivalent to:
+```bash
+node --import yieldx/register suite.yield.js
 ```
