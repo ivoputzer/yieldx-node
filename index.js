@@ -3,7 +3,7 @@ export const test = (str, ...args) => (task, options = {}) => [String.raw({ raw:
 export const skip = (str, ...args) => (task, options = {}) => [String.raw({ raw: str }, ...args), task, { ...options, skip: true }]
 export const todo = (str, ...args) => (task, options = {}) => [String.raw({ raw: str }, ...args), task, { ...options, todo: true }]
 
-// PRIMITIVE
+// PRIMITIVES
 export const execute = (fn, context, timeout, controller, { setTimeout, clearTimeout } = globalThis) => new Promise((resolve, reject) => {
   let timer
 

@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url'
 import { isMainThread, parentPort } from 'node:worker_threads'
 import { run, createFlatReporter } from './index.js'
 
+// Fixme: i feel like this should be moved away from here
 // Shared logic used by both the Single-Thread Orchestrator and the Multi-Thread Workers
 export async function runFile (file, options, reporter) {
   const module = await import(pathToFileURL(file).href)
