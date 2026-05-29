@@ -1,20 +1,5 @@
 import { strictEqual, ok, match, deepStrictEqual } from 'node:assert'
-import { run, createConsoleReporter } from '../index.js'
-import { toLegacy } from '../compat/index.js'
-
-if (import.meta.main) {
-  if (process.env.NODE_TEST_WORKER_ID !== undefined) {
-    await toLegacy(suite, await import('node:test'))
-  } else {
-    run(import.meta.filename, suite, 1, createConsoleReporter())
-  }
-}
-
-// Minimal event capturer to spy on the engine's internal state
-const createCapturer = () => {
-  const events = []
-  return [events, (event) => events.push(event)]
-}
+import { run } from '../index.js'
 
 export default async function * suite () {
   yield ['.run(label, fn, concurrency)', function * () {
@@ -126,4 +111,10 @@ export default async function * suite () {
       strictEqual(events[1].type, 'pass')
     }]
   }]
+}
+
+// Minimal event capturer to spy on the engine's internal state
+function createCapturer () {
+  const events = []
+  return [events, (event) => events.push(event)]
 }

@@ -1,14 +1,5 @@
 import { strictEqual, ok, rejects } from 'node:assert'
-import { wrap, run, createConsoleReporter } from '../index.js'
-import { toLegacy } from '../compat/index.js'
-
-if (import.meta.main) {
-  if (process.env.NODE_TEST_WORKER_ID !== undefined) {
-    await toLegacy(suite, await import('node:test'))
-  } else {
-    run(import.meta.filename, suite, 1, createConsoleReporter())
-  }
-}
+import { wrap } from '../index.js'
 
 export default async function * suite () {
   yield ['.wrap(tests, before, after)', function * () {

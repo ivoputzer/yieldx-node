@@ -1,15 +1,8 @@
 import { strictEqual, deepStrictEqual } from 'node:assert'
-import { toLegacy } from '../compat/index.js'
-import { run, createConsoleReporter } from '../index.js'
-
-if (process.env.NODE_TEST_WORKER_ID !== undefined) {
-  await toLegacy(import.meta.filename, suite, await import('node:test'))
-} else if (import.meta.main) {
-  run(import.meta.filename, suite, 1, createConsoleReporter())
-}
+import { toNative } from '../compat/index.js'
 
 export default async function * suite () {
-  yield ['.toLegacy(label, suite, runner)', function * () {
+  yield ['.toNative(label, suite, runner)', function * () {
     yield ['Translates flat tests correctly', async () => {
       const fake = createFakeNodeTest()
 
@@ -18,7 +11,7 @@ export default async function * suite () {
         yield ['Task 2', async () => {}, { skip: true }]
       }
 
-      await toLegacy('Virtual File', FlatSuite, fake.module)
+      await toNative('Virtual File', FlatSuite, fake.module)
 
       const root = fake.tree[0]
       strictEqual(root.name, 'Virtual File')
@@ -42,7 +35,7 @@ export default async function * suite () {
         }]
       }
 
-      await toLegacy('Context Test', ContextSuite, fake.module)
+      await toNative('Context Test', ContextSuite, fake.module)
 
       // 1. Assert Context injection
       strictEqual(typeof capturedContext.signal, 'object', 'Must inject AbortSignal')
@@ -63,7 +56,7 @@ export default async function * suite () {
         }]
       }
 
-      await toLegacy('Nested Test', NestedSuite, fake.module)
+      await toNative('Nested Test', NestedSuite, fake.module)
 
       const root = fake.tree[0]
       strictEqual(root.children.length, 2)

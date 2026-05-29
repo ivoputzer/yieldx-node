@@ -1,16 +1,7 @@
 import { ok, fail, match, strictEqual } from 'node:assert/strict'
 import { setTimeout } from 'node:timers/promises'
 import { EventEmitter } from 'node:events'
-import { run, createConsoleReporter } from '../index.js'
-import { toLegacy } from '../compat/index.js'
-
-if (import.meta.main) {
-  if (process.env.NODE_TEST_WORKER_ID !== undefined) {
-    await toLegacy(suite, await import('node:test'))
-  } else {
-    run(import.meta.filename, suite, 1, createConsoleReporter())
-  }
-}
+import { run } from '../index.js'
 
 export default async function * suite () {
   yield ['Structural Mechanics', function * () {
@@ -25,21 +16,37 @@ export default async function * suite () {
   }]
 
   yield ['Modern Cancellation (Timeouts & Signals)', function * () {
-    yield ['Native AbortSignal integration', async ({ signal }) => {
-      try {
-        await setTimeout(10, null, { signal })
-      } catch (error) {
-        ok(signal.aborted)
-        match(error.message, /The operation was aborted/)
-        match(error.cause.message, /Timeout: \d+ms exceeded/)
-      }
-    }, { timeout: 5 }]
+    yield ['Runner enforces timeouts and aborts pending I/O', async () => {
+      let injectedSignal = null
+      let taskFinished = false
 
-    yield ['Fails gracefully on timeout', async ({ signal }) => {
-      strictEqual(signal.aborted, false)
-      await setTimeout(10) // fixme: should this throw an Timeout exceeded?
-      strictEqual(signal.aborted, true)
-    }, { timeout: 5 }]
+      // 1. Create a dummy test that tries to run for 50ms
+      const hangingTask = async ({ signal }) => {
+        injectedSignal = signal
+        try {
+          // By passing the signal to Node's native setTimeout,
+          // it will automatically reject when the runner aborts it.
+          await setTimeout(50, null, { signal })
+          taskFinished = true // Should never be reached
+        } catch (err) {
+          // We catch the AbortError internally just so it doesn't bubble up
+          // as an UnhandledPromiseRejection, but the runner HAS ALREADY FAILED the test.
+        }
+      }
+
+      // 2. Execute the task through the runner with a 10ms timeout
+      const events = []
+      await run('Hanging Task', hangingTask, { timeout: 10 }, (e) => events.push(e))
+
+      // 3. Assert the runner correctly marked the test as FAILED
+      const failEvent = events.find(e => e.type === 'fail')
+      ok(failEvent, 'Runner must emit a fail event')
+      match(failEvent.error.message, /Timeout: 10ms exceeded/)
+
+      // 4. Assert the runner successfully aborted the context signal
+      strictEqual(injectedSignal.aborted, true, 'Runner must abort the AbortSignal')
+      strictEqual(taskFinished, false, 'The task should have been halted')
+    }]
   }]
 
   yield ['Composition over Hooks (beforeEach paradigm)', function * () {

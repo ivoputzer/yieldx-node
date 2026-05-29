@@ -1,21 +1,6 @@
 import { strictEqual, ok, match } from 'node:assert'
 import { stripVTControlCharacters } from 'node:util'
-import { run, test, createConsoleReporter, createDotReporter, createJsonlReporter } from '../index.js'
-import { toLegacy } from '../compat/index.js'
-
-if (import.meta.main) {
-  if (process.env.NODE_TEST_WORKER_ID !== undefined) {
-    await toLegacy(suite, await import('node:test'))
-  } else {
-    run(import.meta.filename, suite, 1, createConsoleReporter())
-  }
-}
-
-// Simple mock stream to capture writes natively
-const createMockStream = () => {
-  let output = ''
-  return { write: (str) => { output += str }, getOutput: () => output }
-}
+import { test, createConsoleReporter, createDotReporter, createJsonlReporter } from '../index.js'
 
 export default async function * suite () {
   yield test`Yieldx Reporters`(function * () {
@@ -76,4 +61,10 @@ export default async function * suite () {
       strictEqual(parsed.duration, 10)
     })
   })
+}
+
+// Simple mock stream to capture writes natively
+function createMockStream () {
+  let output = ''
+  return { write: (str) => { output += str }, getOutput: () => output }
 }
