@@ -160,6 +160,29 @@ export const createJsonlReporter = ({ stdout } = process) => {
   return (event) => stdout.write(JSON.stringify(event) + '\n')
 }
 
+export const createFlatReporter = (prefix, stream = process.stdout) => {
+  const stats = { pass: 0, fail: 0, skip: 0, todo: 0, suite: 0 }
+  const pfx = `\x1b[90m[${prefix}]\x1b[0m`
+
+  return (event) => {
+    if (event.type === 'end') return stats // Return raw stats to the worker without printing summary
+
+    stats[event.type]++
+    if (event.type === 'suite') return // Skip suite headers in flat mode
+
+    const fullPath = (event.path || []).concat(event.label).join(' › ')
+
+    // We construct the string in memory and call stream.write() exactly once per event to ensure atomic I/O
+    let out = ''
+    if (event.type === 'pass') out = `${pfx} \x1b[32m✔ ${fullPath} \x1b[90m(${event.duration.toFixed(2)}ms)\x1b[0m\n`
+    else if (event.type === 'fail') out = `${pfx} \x1b[31m✘ ${fullPath}\n    ${event.error?.stack ?? event.error}\x1b[0m\n`
+    else if (event.type === 'skip') out = `${pfx} \x1b[36m- ${fullPath} (skipped)\x1b[0m\n`
+    else if (event.type === 'todo') out = `${pfx} \x1b[35m☐ ${fullPath} (todo)\x1b[0m\n`
+
+    if (out) stream.write(out)
+  }
+}
+
 // @deprecated
 export const consoleReporter = createConsoleReporter()
 
@@ -168,3 +191,6 @@ export const jsonlReporter = createJsonlReporter()
 
 // @deprecated
 export const dotReporter = createDotReporter()
+
+// @deprecated
+export const flatReporter = createFlatReporter()
