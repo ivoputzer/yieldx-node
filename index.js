@@ -100,13 +100,20 @@ export function * wrap (tests, before = async () => { }, after = async () => { }
 }
 
 export const formatSummary = (stats, duration) => `
-\x1b[1m\x1b[34mYieldx Summary\x1b[0m
-\x1b[32m✔ Passed:\x1b[0m  ${stats.pass}
-\x1b[31m✘ Failed:\x1b[0m  ${stats.fail}
-\x1b[36m- Skipped:\x1b[0m ${stats.skip}
-\x1b[35m☐ Todo:\x1b[0m    ${stats.todo}
-\x1b[90m⏱ Time:\x1b[0m    ${duration.toFixed(2)}ms
-\n`
+ℹ tests ${stats.pass + stats.fail + stats.skip + stats.todo}
+ℹ suites 0
+ℹ pass ${stats.pass}
+ℹ fail ${stats.fail}
+ℹ cancelled 0
+ℹ skipped ${stats.skip}
+ℹ todo ${stats.todo}
+ℹ duration_ms ${duration.toFixed(6)}\n`
+// \x1b[1m\x1b[34mSummary\x1b[0m
+// \x1b[32m✔ Passed:\x1b[0m  ${stats.pass}
+// \x1b[31m✘ Failed:\x1b[0m  ${stats.fail}
+// \x1b[36m- Skipped:\x1b[0m ${stats.skip}
+// \x1b[35m☐ Todo:\x1b[0m    ${stats.todo}
+// \x1b[90m⏱ Time:\x1b[0m    ${duration.toFixed(2)}ms
 
 export const createConsoleReporter = (stream = process.stdout) => {
   const stats = { pass: 0, fail: 0, skip: 0, todo: 0, suite: 0 }
@@ -141,7 +148,7 @@ export const createConsoleReporter = (stream = process.stdout) => {
       lastPath = [...currentPath, event.label]
     } else {
       lastPath = currentPath
-      if (event.type === 'pass') out += `\x1b[32m${indent}✔ ${event.label} \x1b[90m(${event.duration.toFixed(2)}ms)\x1b[0m\n`
+      if (event.type === 'pass') out += `\x1b[32m${indent}✔ ${event.label} \x1b[90m(${event.duration.toFixed(6)}ms)\x1b[0m\n`
       else if (event.type === 'fail') out += `\x1b[31m${indent}✘ ${event.label}\n${indent}  ${event.error?.stack ?? event.error}\x1b[0m\n`
       else if (event.type === 'skip') out += `\x1b[36m${indent}- ${event.label} (skipped)\x1b[0m\n`
       else if (event.type === 'todo') out += `\x1b[35m${indent}☐ ${event.label} (todo)\x1b[0m\n`
