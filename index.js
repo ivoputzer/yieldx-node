@@ -81,7 +81,7 @@ export function * wrap (tests, before = async () => { }, after = async () => { }
   }
 }
 
-const formatSummary = (stats, duration) => `
+export const formatSummary = (stats, duration) => `
 \x1b[1m\x1b[34mYieldx Summary\x1b[0m
 \x1b[32m✔ Passed:\x1b[0m  ${stats.pass}
 \x1b[31m✘ Failed:\x1b[0m  ${stats.fail}
