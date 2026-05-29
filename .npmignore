@@ -1,5 +1,9 @@
 test/
+bench/
 *.info
+*.node-version
 *.tgz
 *.md
 !readme.md
+eslint.config.js
+jsconfig.json

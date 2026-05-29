@@ -1,8 +1,6 @@
 node_modules/
-bench/
-legacy/
-
+package-lock.json
+*.DS_Store
+*.tgz
 *.md
 !readme.md
-
-package-lock.json
