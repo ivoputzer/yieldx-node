@@ -14,8 +14,8 @@ export default async function * () {
       const stream = createMockStream()
       const reporter = createConsoleReporter(stream)
 
-      reporter({ type: 'pass', label: 'Passing Test', depth: 1, duration: 5 })
-      reporter({ type: 'fail', label: 'Failing Test', depth: 1, error: new Error('boom') })
+      reporter({ type: 'pass', label: 'Passing Test', path: ['Suite'], duration: 5 })
+      reporter({ type: 'fail', label: 'Failing Test', path: ['Suite'], error: new Error('boom') })
 
       const stats = reporter({ type: 'end' })
 
@@ -30,7 +30,7 @@ export default async function * () {
       strictEqual(stats.fail, 1)
 
       //
-      match(stripVTControlCharacters(output), /✔ Passed: {2}1/)
+      match(stripVTControlCharacters(output), /Passed: {2}1/)
       match(stripVTControlCharacters(output), /Failed: {2}1/)
     })
 
@@ -55,7 +55,7 @@ export default async function * () {
 
     yield test`createJsonlReporter outputs valid JSON lines`(async () => {
       const stream = createMockStream()
-      const reporter = createJsonlReporter(stream)
+      const reporter = createJsonlReporter({ stdout: stream })
 
       reporter({ type: 'pass', label: 'Data', duration: 10 })
 

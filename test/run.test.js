@@ -37,16 +37,15 @@ export default async function * suite () {
         yield ['Inner Task', () => {}]
       }
 
-      await run('Root Suite', NestedSuite, {}, emit, 0)
+      await run('Root Suite', NestedSuite, {}, emit, [])
 
       strictEqual(events.length, 2)
+      deepStrictEqual(events[0], { type: 'suite', label: 'Root Suite', path: [] })
 
-      deepStrictEqual(events[0], { type: 'suite', label: 'Root Suite', depth: 0 })
-
-      // The inner task must have depth 1
+      // The inner task must capture the inherited execution path
       strictEqual(events[1].type, 'pass')
       strictEqual(events[1].label, 'Inner Task')
-      strictEqual(events[1].depth, 1)
+      deepStrictEqual(events[1].path, ['Root Suite'])
     }]
 
     yield ['Executes tasks concurrently when requested', async () => {

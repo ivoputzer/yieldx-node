@@ -4,31 +4,29 @@ export const skip = (str, ...args) => (task, options = {}) => [String.raw({ raw:
 export const todo = (str, ...args) => (task, options = {}) => [String.raw({ raw: str }, ...args), task, { ...options, todo: true }]
 
 // PRIMITIVE
-export async function run (label, task, options = {}, notify = () => {}, depth = 0) {
+export async function run (label, task, options = {}, notify = () => {}, path = []) {
   if (task?.constructor?.name.includes('Generator')) {
-    notify?.({ type: 'suite', label, depth })
+    notify?.({ type: 'suite', label, path })
     const iterator = task()
     return Promise.all(
       Array.from({ length: options.concurrency || 1 }, async () => {
         for await (const [l, fn, childOptions] of iterator) {
-          await run(l, fn, { ...options, ...childOptions }, notify, depth + 1)
+          await run(l, fn, { ...options, ...childOptions }, notify, [...path, label])
         }
       })
     )
   }
 
   if (options.skip || options.todo || !task) {
-    notify?.({ type: options.todo || !task ? 'todo' : 'skip', label, depth })
+    notify?.({ type: options.todo || !task ? 'todo' : 'skip', label, path })
     return
   }
 
   const start = performance.now()
-
   let timeoutController = null
   let timeoutTimer = null
 
   if (options.timeout) {
-    // not all tests use timeout/signal yet AbortController invocation is heavy
     timeoutController = new AbortController()
     timeoutTimer = setTimeout(() => timeoutController.abort(new Error(`Timeout: ${options.timeout}ms exceeded`)), options.timeout)
   }
@@ -36,13 +34,13 @@ export async function run (label, task, options = {}, notify = () => {}, depth =
   try {
     await task({
       signal: timeoutController?.signal,
-      mock: undefined, // todo
-      log: undefined, // todo
-      deffered: undefined // todo
+      mock: undefined,
+      log: undefined,
+      deffered: undefined
     })
-    notify?.({ type: 'pass', label, depth, duration: performance.now() - start })
+    notify?.({ type: 'pass', label, path, duration: performance.now() - start })
   } catch (error) {
-    notify?.({ type: 'fail', label, depth, error, duration: performance.now() - start })
+    notify?.({ type: 'fail', label, path, error, duration: performance.now() - start })
   } finally {
     if (timeoutTimer) clearTimeout(timeoutTimer)
   }
@@ -95,6 +93,7 @@ const formatSummary = (stats, duration) => `
 export const createConsoleReporter = (stream = process.stdout) => {
   const stats = { pass: 0, fail: 0, skip: 0, todo: 0, suite: 0 }
   const start = performance.now()
+  let lastPath = []
 
   return (event) => {
     if (event.type === 'end') {
@@ -103,13 +102,34 @@ export const createConsoleReporter = (stream = process.stdout) => {
     }
 
     stats[event.type]++
-    const indent = '  '.repeat(event.depth)
+    const currentPath = event.path || []
 
-    if (event.type === 'suite') stream.write(`\x1b[34m${indent}▶ ${event.label}\x1b[0m\n`)
-    else if (event.type === 'pass') stream.write(`\x1b[32m${indent}✔ ${event.label} \x1b[90m(${event.duration.toFixed(2)}ms)\x1b[0m\n`)
-    else if (event.type === 'fail') stream.write(`\x1b[31m${indent}✘ ${event.label}\n${indent}  ${event.error?.stack ?? event.error}\x1b[0m\n`)
-    else if (event.type === 'skip') stream.write(`\x1b[36m${indent}- ${event.label} (skipped)\x1b[0m\n`)
-    else if (event.type === 'todo') stream.write(`\x1b[35m${indent}☐ ${event.label} (todo)\x1b[0m\n`)
+    // Using a single output string ensures atomic V8 process writes across concurrent workers
+    let out = ''
+    let d = 0
+
+    // Find the common ancestor context
+    while (d < lastPath.length && d < currentPath.length && lastPath[d] === currentPath[d]) d++
+
+    // Reconstruct missing visual branches
+    for (let i = d; i < currentPath.length; i++) {
+      out += `\x1b[34m${'  '.repeat(i)}▶ ${currentPath[i]}\x1b[0m\n`
+    }
+
+    const indent = '  '.repeat(currentPath.length)
+
+    if (event.type === 'suite') {
+      out += `\x1b[34m${indent}▶ ${event.label}\x1b[0m\n`
+      lastPath = [...currentPath, event.label]
+    } else {
+      lastPath = currentPath
+      if (event.type === 'pass') out += `\x1b[32m${indent}✔ ${event.label} \x1b[90m(${event.duration.toFixed(2)}ms)\x1b[0m\n`
+      else if (event.type === 'fail') out += `\x1b[31m${indent}✘ ${event.label}\n${indent}  ${event.error?.stack ?? event.error}\x1b[0m\n`
+      else if (event.type === 'skip') out += `\x1b[36m${indent}- ${event.label} (skipped)\x1b[0m\n`
+      else if (event.type === 'todo') out += `\x1b[35m${indent}☐ ${event.label} (todo)\x1b[0m\n`
+    }
+
+    if (out) stream.write(out)
   }
 }
 
@@ -121,7 +141,10 @@ export const createDotReporter = (stream = process.stdout) => {
   return (event) => {
     if (event.type === 'end') {
       stream.write('\n\n')
-      failures.forEach((f, i) => stream.write(`\x1b[31m${i + 1}) ${f.label}\n  ${f.error?.stack ?? f.error}\x1b[0m\n\n`))
+      failures.forEach((f, i) => {
+        const fullPath = (f.path || []).concat(f.label).join(' › ')
+        stream.write(`\x1b[31m${i + 1}) ${fullPath}\n  ${f.error?.stack ?? f.error}\x1b[0m\n\n`)
+      })
       stream.write(formatSummary(stats, performance.now() - start))
       return stats
     }
@@ -133,8 +156,8 @@ export const createDotReporter = (stream = process.stdout) => {
   }
 }
 
-export const createJsonlReporter = (stream = process.stdout) => {
-  return (event) => stream.write(JSON.stringify(event) + '\n')
+export const createJsonlReporter = ({ stdout } = process) => {
+  return (event) => stdout.write(JSON.stringify(event) + '\n')
 }
 
 // @deprecated
