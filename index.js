@@ -49,26 +49,18 @@ export async function run (label, task, options = {}, notify = () => { }, path =
   }
 
   const start = performance.now()
-  let timeoutController = null
-  let timeoutTimer = null
-
-  if (options.timeout) {
-    timeoutController = new AbortController()
-    timeoutTimer = setTimeout(() => timeoutController.abort(new Error(`Timeout: ${options.timeout}ms exceeded`)), options.timeout)
+  const timeoutController = options.timeout ? new AbortController() : undefined
+  const context = {
+    mock: Function.prototype, // todo
+    diagnostic: Function.prototype, // todo
+    signal: timeoutController?.signal
   }
 
   try {
-    await task({
-      signal: timeoutController?.signal,
-      mock: undefined,
-      log: undefined,
-      deffered: undefined
-    })
+    await execute(task, context, options.timeout, timeoutController)
     notify?.({ type: 'pass', label, path, duration: performance.now() - start })
   } catch (error) {
     notify?.({ type: 'fail', label, path, error, duration: performance.now() - start })
-  } finally {
-    if (timeoutTimer) clearTimeout(timeoutTimer)
   }
 }
 
