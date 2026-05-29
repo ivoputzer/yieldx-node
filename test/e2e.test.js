@@ -1,13 +1,18 @@
-import { ok, fail, match, strictEqual, rejects } from 'node:assert/strict'
+import { ok, fail, match, strictEqual } from 'node:assert/strict'
 import { setTimeout } from 'node:timers/promises'
 import { EventEmitter } from 'node:events'
-import { run, consoleReporter } from '../index.js'
+import { run, createConsoleReporter } from '../index.js'
+import { toLegacy } from '../compat/index.js'
 
 if (import.meta.main) {
-  run(import.meta.filename, End2End, 1, consoleReporter)
+  if (process.env.NODE_TEST_WORKER_ID !== undefined) {
+    await toLegacy(suite, await import('node:test'))
+  } else {
+    run(import.meta.filename, suite, 1, createConsoleReporter())
+  }
 }
 
-export default async function * End2End () {
+export default async function * suite () {
   yield ['Structural Mechanics', function * () {
     yield ['Executes synchronous tasks', () => {
       ok(true)

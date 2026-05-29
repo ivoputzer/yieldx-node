@@ -1,10 +1,14 @@
 import { ok, strictEqual } from 'node:assert'
 import { setTimeout } from 'node:timers/promises'
 import { run, createConsoleReporter, test } from '../index.js'
+import { toLegacy } from '../compat/index.js'
 
 if (import.meta.main) {
-  // Execute directly to view the dynamic context-switching terminal output
-  run(import.meta.filename, suite, { concurrency: 4 }, createConsoleReporter())
+  if (process.env.NODE_TEST_WORKER_ID !== undefined) {
+    await toLegacy(suite, await import('node:test'))
+  } else {
+    run(import.meta.filename, suite, 1, createConsoleReporter())
+  }
 }
 
 export default async function * suite () {

@@ -1,8 +1,13 @@
 import { strictEqual, deepStrictEqual } from 'node:assert'
-import { test, skip, todo, run, consoleReporter } from '../index.js'
+import { test, skip, todo, run, createConsoleReporter } from '../index.js'
+import { toLegacy } from '../compat/index.js'
 
 if (import.meta.main) {
-  run(import.meta.filename, suite, 1, consoleReporter)
+  if (process.env.NODE_TEST_WORKER_ID !== undefined) {
+    await toLegacy(suite, await import('node:test'))
+  } else {
+    run(import.meta.filename, suite, 1, createConsoleReporter())
+  }
 }
 
 export default async function * suite () {

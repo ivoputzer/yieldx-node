@@ -1,6 +1,15 @@
 import { strictEqual, ok, match } from 'node:assert'
 import { stripVTControlCharacters } from 'node:util'
-import { test, createConsoleReporter, createDotReporter, createJsonlReporter } from '../index.js'
+import { run, test, createConsoleReporter, createDotReporter, createJsonlReporter } from '../index.js'
+import { toLegacy } from '../compat/index.js'
+
+if (import.meta.main) {
+  if (process.env.NODE_TEST_WORKER_ID !== undefined) {
+    await toLegacy(suite, await import('node:test'))
+  } else {
+    run(import.meta.filename, suite, 1, createConsoleReporter())
+  }
+}
 
 // Simple mock stream to capture writes natively
 const createMockStream = () => {
@@ -8,7 +17,7 @@ const createMockStream = () => {
   return { write: (str) => { output += str }, getOutput: () => output }
 }
 
-export default async function * () {
+export default async function * suite () {
   yield test`Yieldx Reporters`(function * () {
     yield test`createConsoleReporter aggregates events and prints summary`(async () => {
       const stream = createMockStream()
