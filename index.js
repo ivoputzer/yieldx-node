@@ -4,7 +4,33 @@ export const skip = (str, ...args) => (task, options = {}) => [String.raw({ raw:
 export const todo = (str, ...args) => (task, options = {}) => [String.raw({ raw: str }, ...args), task, { ...options, todo: true }]
 
 // PRIMITIVE
-export async function run (label, task, options = {}, notify = () => {}, path = []) {
+export const execute = (fn, context, timeout, controller, { setTimeout, clearTimeout } = globalThis) => new Promise((resolve, reject) => {
+  let timer
+
+  const finish = (err) => {
+    if (timer) clearTimeout(timer)
+    err ? reject(err) : resolve()
+  }
+
+  if (timeout) {
+    timer = setTimeout(() => {
+      const err = new Error(`Timeout: ${timeout}ms exceeded`)
+      controller?.abort(err)
+      finish(err)
+    }, timeout)
+  }
+
+  try {
+    if (!fn) return finish()
+    const result = fn(context)
+    if (result?.then) result.then(() => finish(), finish)
+    else finish()
+  } catch (err) {
+    finish(err)
+  }
+})
+
+export async function run (label, task, options = {}, notify = () => { }, path = []) {
   if (task?.constructor?.name.includes('Generator')) {
     notify?.({ type: 'suite', label, path })
     const iterator = task()
