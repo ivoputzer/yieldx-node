@@ -5,27 +5,41 @@ import { toLegacy } from 'yieldx/compat'
 import myTestSuite from './suite.yieldx.test.js'
 
 // Converts the stream into legacy AST blocks at runtime
-await toLegacy(myTestSuite, { describe, it })
+await toLegacy('label', myTestSuite, { describe, it })
 */
 
-export async function toLegacy (suite, externalModule) {
-  const { describe, it } = externalModule
+export async function toLegacy (label, fn, external, parentContext) {
+  const { test } = external ?? await import('node:test')
 
-  const iterator = suite()
+  // Await the root test to ensure the process respects the async execution
+  await test(label, async (t) => await runSuite(fn, external, t, 1))
+}
 
-  for await (const [label, task, options] of iterator) {
-    if (task?.constructor?.name.includes('Generator')) {
-      // It's a suite
-      describe(label, async () => {
-        await toLegacy(task, externalModule)
-      })
+async function runSuite (suite, external, t, suiteConcurrency = 1) {
+  const promises = []
+
+  for await (const [label, task, options] of suite()) {
+    const isGenerator = task?.constructor?.name.includes('Generator')
+
+    const promise = t.test(label, options ?? {}, async (context) => {
+      if (isGenerator) {
+        const nextConcurrency = options?.concurrency ?? 1
+        await runSuite(task, external, context, nextConcurrency)
+      } else {
+        await task(context)
+      }
+    })
+
+    const isConcurrent = suiteConcurrency > 1 || options?.concurrency > 1
+
+    if (isConcurrent) {
+      promises.push(promise)
     } else {
-      // It's a test
-      const testFn = options?.skip ? it.skip : options?.todo ? it.todo : it
-      testFn(label, async (externalContext) => {
-        // Our context aligns with external libries such as node:test
-        await task(externalContext)
-      })
+      await promise
     }
+  }
+
+  if (promises.length > 0) {
+    await Promise.all(promises)
   }
 }
