@@ -1,6 +1,8 @@
-yieldx
+YIELDX
 ---
-A hyper-minimalist, zero-dependency testing primitive and runner built on native V8 Asynchronous Generators. It can be up to **~35x faster** than the native `node:test` runner depending on how you decide to use it!
+A hyper-minimalist, zero-dependency testing primitive and runner built on native V8 Asynchronous Generators. 
+
+Depending on your use case, `yieldx` can be up to **~35x faster** than standard test runners by avoiding eager AST generation and massive class instantiations.
 
 ```text
 Benchmark: 50,000 tests, 50,000 state injections, 50,000 microtask ticks.
@@ -8,23 +10,110 @@ Benchmark: 50,000 tests, 50,000 state injections, 50,000 microtask ticks.
   yieldx      : 0.126 s (126ms)
   => yieldx is 35.94x faster.
 ```
+[View full benchmark details](bench) <!-- maybe this should point to the folder -->
 
-## The Philosophy
-Modern testing frameworks (Jest, Mocha, Vitest, and even `node:test`) all share the same legacy architecture: **Eager AST Evaluation**. When they run a file, they load the entire test suite into memory, instantiate thousands of Class objects, build an Abstract Syntax Tree (AST), bind lifecycle arrays (`beforeEach`), and trigger the V8 Garbage Collector before a single test even executes.
-
-- **Pull-Based Execution:** Test files are not eager arrays of objects held in memory. They are dynamic generators. Tests are only evaluated when a worker pulls them from the queue.
-
-- **Infinite Streams:** Because of its `O(1)` memory footprint, you can yield tests from live websockets, generative fuzz-loops, or infinite data streams.
-
-- **The Death of Hooks:** There are no `beforeAll` or `afterEach` hooks. We use native lexical scoping (`try / finally`) to guarantee teardowns natively within V8.
-
-What remains is pure structural mechanics. `yieldx` is so lightweight you can use it to test live websockets, stream production access logs, or run infinite generative fuzzing loops with zero memory leaks.
+## Why `yieldx`
+Most testing frameworks load the entire test suite into memory before a single test runs. We take a different approach:
+- **Pull-Based Execution:** Test files are dynamic generators, not eager arrays. Tests are only evaluated when the runner pulls them from the queue, resulting in an `O(1)` memory footprint.
+- **Infinite Streams:** Because of its architecture, you can yield tests from live websockets, generative fuzz-loops, or infinite data streams without memory leaks.
+- **Lexical Teardowns (No Hooks):** Instead of relying on `beforeEach` or `afterAll` hooks, `yieldx` utilizes native JavaScript lexical scoping (`try / finally`) to guarantee safe, isolated teardowns.
+- **Functional Composition:** Provides powerful, pure-function helpers like `wrap` (for state injection), `retry` (for flakiness), and `fuzz` (for generative testing).
+- **Assertion Agnostic:** `yieldx` provides the runner; you bring the assertions (`node:assert`, `chai`, etc.).
 
 ## Installation
 ```bash
 npm install yieldx
 ```
+<!--
+## Quick Start
+Tests in `yieldx` are just data. You can define them in two ways:
 
+### 1. Pure JavaScript (Zero Imports)
+Because the engine simply consumes generators yielding `[label, task, options]` tuples, you can write fully functional test suites without importing anything from `yieldx` at all!
+
+```javascript
+import { createServer } from 'node:http'
+import { strictEqual } from 'node:assert'
+
+export default async function* () {
+  // Setup: Start a local server for this suite
+  const server = createServer((req, res) => res.end('hello')).listen(8080)
+  
+  try {
+    yield ['HTTP Suite', async function* () {
+      
+      yield ['Server returns 200 OK', async () => {
+        const res = await fetch('http://localhost:8080')
+        strictEqual(res.status, 200)
+      }]
+
+      yield ['Server responds with body', async () => {
+        const res = await fetch('http://localhost:8080')
+        strictEqual(await res.text(), 'hello')
+      }]
+      
+    }]
+  } finally {
+    // Teardown: Guaranteed to run natively, even if tests throw errors
+    server.close()
+  }
+}
+```
+
+### 2. The DSL (Recommended)
+For a cleaner Developer Experience, `yieldx` provides a Domain Specific Language (DSL). These tagged-template functions generate the exact same tuples under the hood, but without the array boilerplate.
+
+```javascript
+import { strictEqual } from 'node:assert'
+import { createServer } from 'node:http'
+import { test, todo, skip, wrap } from 'yieldx'
+
+// Reusable helper: Spins up and tears down a server for EACH test (beforeEach/afterEach)
+const withServer = (tests) => wrap(
+  tests,
+  ({ mock, signal, diagnostic }) => {
+    const server = createServer((req, res) => res.end('hello')).listen(8080)
+    return { url: 'http://localhost:8080', server } // Returned properties are merged into context
+  },
+  ({ server, mock, signal, diagnostic }) => {
+    server.close()
+  }
+)
+
+
+export default async function* () {
+
+  yield test`HTTP Suite` (function* () {
+
+    // 2. Wrap your array of DSL tests. Each receives a fresh, isolated server context.
+    yield* withServer([
+
+      test`Server returns 200 OK` (async ({ url }) => {
+        const res = await fetch(url)
+        strictEqual(res.status, 200)
+      }),
+
+      test`Server responds with body` (async ({ url }) => {
+        const res = await fetch(url)
+        strictEqual(await res.text(), 'hello')
+      })
+
+    ])
+
+    yield todo `` () => {
+      // make an example using todo
+    }
+
+    yield skip`` (({mock}) => {
+      // make an example using mocks
+    })
+  })
+
+
+  
+}
+```
+-->
 ## Usage
 Simply define your tests as native generators yielding `[label, task, options]`.
 
@@ -201,23 +290,39 @@ npx yieldx -m "auth\.test\.js$"
 ```
 
 **Options:**
-- `-c, --concurrency <number>`: Parallel workers (Default: `os.availableParallelism()`).
+- `-c, --concurrency <number>`: Concurrency (Default: `1` sequential by default).
+- `-p, --parallel <number>`: Parallel workers (Default: `1` sequential by default).
 - `-t, --timeout <ms>`: Global test timeout (Default: `0` infinite).
 - `-m, --match <regex>`: Filter files to execute.
 - `-i, --ignore <regex>`: Filter files to execute.
 
 
-## Legacy Bridge
-If you want to run your tests in a legacy bdd environment like `node:test` we provide a simple bridge for doing it.
+## Native Bridges
+1. If you want to run your tests in a legacy environment like `node:test` we provide a simple bridge for doing it.
 ```javascript
 import { describe, it } from 'node:test'
-import { toLegacy } from 'yieldx/compat'
+import { toNative } from 'yieldx/compat'
 import defaultTestSuiteGenerator from './suite.yield.js'
  // converts the yield based test into legacy ast blocks at runtime
 await toNative('Root Label', defaultTestSuiteGenerator)
 // the resulting file can be safely used via `node --test suite.test.js` to run tests using node:test runner
 ```
+Which is equivalent to:
+```bash
+node --test --import yieldx/compat/to-native suite.yield.js
+```
 
+2. If you want to simply run your file without using the `yieldx` cli, you can use:
+
+```javascript
+import { run, createConsoleReporter } from 'yieldx'
+
+if (import.meta.main) {
+  await run(import.meta.filename, suite, 1, createConsoleReporter())
+}
+
+export default function * suite () { }
+```
 Which is equivalent to:
 ```bash
 node --import yieldx/register suite.yield.js
