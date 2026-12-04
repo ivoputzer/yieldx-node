@@ -4,7 +4,6 @@ import { strictEqual } from 'node:assert'
 describe('Massive BDD Stress Test', () => {
   for (let i = 0; i < 50; i++) {
     describe(`Suite ${i}`, () => {
-
       let state
       beforeEach(() => {
         state = { val: 42 }
@@ -18,7 +17,6 @@ describe('Massive BDD Stress Test', () => {
           strictEqual(state.val, 42)
         })
       }
-
     })
   }
 })

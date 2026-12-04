@@ -2,7 +2,7 @@ import { describe, it } from 'node:test'
 import { ok } from 'node:assert'
 import { setTimeout } from 'node:timers/promises'
 
-async function* liveStream() {
+async function * liveStream () {
   for (let i = 0; i < 1000; i++) {
     await setTimeout(1)
     yield { id: i, valid: true }
