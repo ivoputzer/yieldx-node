@@ -3,7 +3,7 @@ YIELDX
 > [!WARNING]
 > **Early Draft / Proof of Concept (`0.0.0-draft`):** `yieldx` is experimental and **not production ready**. APIs, CLI flags, and behavior may change without notice — feel free to try it out and break things!
 
-A hyper-minimalist, zero-dependency testing primitive and runner built on native V8 Asynchronous Generators. 
+A hyper-minimalist, zero-dependency testing primitive and runner built on native V8 Asynchronous Generators.
 
 Depending on your use case, `yieldx` can be up to **~35x faster** than standard test runners by avoiding eager AST generation and massive class instantiations.
 
@@ -13,7 +13,7 @@ Benchmark: 50,000 tests, 50,000 state injections, 50,000 microtask ticks.
   yieldx      : 0.126 s (126ms)
   => yieldx is 35.94x faster.
 ```
-[View full benchmark details](bench) <!-- maybe this should point to the folder -->
+[View full benchmark details](https://github.com/ivoputzer/yieldx-node/tree/main/bench)
 
 ## Why `yieldx`
 Most testing frameworks load the entire test suite into memory before a single test runs. We take a different approach:
@@ -41,10 +41,10 @@ import { strictEqual } from 'node:assert'
 export default async function* () {
   // Setup: Start a local server for this suite
   const server = createServer((req, res) => res.end('hello')).listen(8080)
-  
+
   try {
     yield ['HTTP Suite', async function* () {
-      
+
       yield ['Server returns 200 OK', async () => {
         const res = await fetch('http://localhost:8080')
         strictEqual(res.status, 200)
@@ -54,7 +54,7 @@ export default async function* () {
         const res = await fetch('http://localhost:8080')
         strictEqual(await res.text(), 'hello')
       }]
-      
+
     }]
   } finally {
     // Teardown: Guaranteed to run natively, even if tests throw errors
@@ -113,7 +113,7 @@ export default async function* () {
   })
 
 
-  
+
 }
 ```
 -->
@@ -176,7 +176,7 @@ export default async function* () {
 ## API Reference
 
 ### 1. The Engine
-#### `.run(label, task, opts[, notify[, depth]])`
+#### `.run(label, task, opts[, notify[, path]])`
 The concurrent recursive engine. It consumes generators, and injects the test-context into your functions.
 
 ```javascript
@@ -187,12 +187,12 @@ import suite from './my-test-suite.js'
 await run('Root', suite, { concurrency: 4, timeout: 5000 }, consoleReporter)
 ```
 
-You can also run you're tests direcly by verifying if the test file is being imported or executed.
+You can also run your tests directly by verifying if the test file is being imported or executed.
 ```javascript
 import { run, consoleReporter } from 'yieldx'
 
 if (import.meta.main) {
-  run(import.meta.filename, suite, 1, consoleReporter)
+  run(import.meta.filename, suite, { concurrency: 1 }, consoleReporter)
 }
 
 export default async function* suite () { ... }
@@ -202,7 +202,7 @@ export default async function* suite () { ... }
 A zero-dependency, streaming terminal reporter. Intercepts `{ type, label, error, duration }` events from the engine and prints them.
 
 #### `.createConsoleReporter() -> consoleReporter(event)`
-#### `.createDotReporter() -> dotReporter(evnet)`
+#### `.createDotReporter() -> dotReporter(event)`
 #### `.createJsonlReporter() -> jsonlReporter(event)`
 
 ### 2. The DSL
@@ -232,7 +232,7 @@ export default async function* () {
 
     // Injects a fresh DB connection into every test
     yield* wrap(
-      operations,
+      operations(),
       async () => ({ db: await connect() }), // before (setup)
       async ({ db }) => await db.close()     // after (teardown)
     )
@@ -257,10 +257,9 @@ export default async function* () {
     yield* fuzz(
       dataset,
       (data) => `Calculates ${data.a} + ${data.b}`,
-      (data) => strictEqual(data.a + data.b, data.sum),
-      { concurrency: 2 }
+      (data) => strictEqual(data.a + data.b, data.sum)
     )
-  })
+  }, { concurrency: 2 })
 }
 ```
 
@@ -282,7 +281,7 @@ export default async function* () {
 `yieldx` includes a zero-dependency CLI that automatically finds files matching `\.test\.js$` and ignites the engine.
 
 ```bash
-# Run all tests with default CPU concurrency
+# Run all tests (sequential by default)
 npx yieldx
 
 # Run tests with specific concurrency and a global 5000ms timeout
@@ -321,7 +320,7 @@ node --test --import yieldx/compat/to-native suite.yield.js
 import { run, createConsoleReporter } from 'yieldx'
 
 if (import.meta.main) {
-  await run(import.meta.filename, suite, 1, createConsoleReporter())
+  await run(import.meta.filename, suite, { concurrency: 1 }, createConsoleReporter())
 }
 
 export default function * suite () { }
