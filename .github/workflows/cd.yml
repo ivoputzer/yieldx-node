@@ -17,7 +17,6 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: lts/*
-          registry-url: "https://registry.npmjs.org"
           package-manager-cache: false
 
       - run: npm install
@@ -31,34 +30,18 @@ jobs:
           VERSION=$(jq -r .version package.json)
           PUBLISHED=$(npm view "${NAME}@${VERSION}" version 2>/dev/null || true)
 
-          CORE="${VERSION%%+*}"
-          if [[ "$CORE" == *-* ]]; then
-            PRE="${CORE#*-}"
-            TAG="${PRE%%.*}"
-            if [[ "$TAG" =~ ^[0-9]+$ ]] || [ -z "$TAG" ]; then
-              TAG="next"
-            fi
-            PRERELEASE="true"
-          else
-            TAG="latest"
-            PRERELEASE="false"
-          fi
-
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
-
           if [ "$PUBLISHED" = "$VERSION" ]; then
             echo "$NAME@$VERSION is already on npm. Skipping publish."
             echo "publish=false" >> "$GITHUB_OUTPUT"
           else
-            echo "$NAME@$VERSION is not on npm yet. Proceeding with publish (--tag $TAG)."
+            echo "$NAME@$VERSION is not on npm yet. Proceeding with publish."
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Publish to npm
         if: steps.version.outputs.publish == 'true'
-        run: npm publish --provenance --access public --tag "${{ steps.version.outputs.tag }}"
+        run: npm publish --provenance --access public --tag latest
 
       - name: Create GitHub release
         if: steps.version.outputs.publish == 'true'
@@ -67,8 +50,4 @@ jobs:
         run: |
           VERSION="v${{ steps.version.outputs.version }}"
           TARBALL=$(npm pack)
-          FLAGS=()
-          if [ "${{ steps.version.outputs.prerelease }}" = "true" ]; then
-            FLAGS+=(--prerelease)
-          fi
-          gh release create "$VERSION" "$TARBALL" --title "$VERSION" --generate-notes "${FLAGS[@]}"
+          gh release create "$VERSION" "$TARBALL" --title "$VERSION" --generate-notes
