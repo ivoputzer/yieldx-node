@@ -1,7 +1,7 @@
 {
   "name": "yieldx",
   "version": "0.0.0-draft.1",
-  "description": "A hyper-minimalist, zero-dependency testing primitive and runner built on native V8 asynchronous generators.",
+  "description": "A hyper-minimalist, zero-dependency testing primitive and runner built on native V8 async generators.",
   "keywords": [
     "test",
     "testing",
