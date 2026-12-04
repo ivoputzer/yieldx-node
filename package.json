@@ -1,29 +1,58 @@
 {
   "name": "yieldx",
   "version": "0.0.0-draft.1",
+  "description": "A hyper-minimalist, zero-dependency testing primitive and runner built on native V8 asynchronous generators.",
+  "keywords": [
+    "test",
+    "testing",
+    "test-runner",
+    "generator",
+    "async-generator",
+    "fuzz",
+    "zero-dependency",
+    "nodejs"
+  ],
+  "homepage": "https://github.com/ivoputzer/yieldx-node#readme",
+  "bugs": {
+    "url": "https://github.com/ivoputzer/yieldx-node/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ivoputzer/yieldx-node.git"
+  },
+  "license": "WTFNMFPL",
+  "author": "Ivo von Putzer Reibegg <ivo.putzer@gmail.com> (https://github.com/ivoputzer)",
   "type": "module",
-  "bin": "bin/yieldx.js",
+  "exports": {
+    ".": "./index.js",
+    "./register": "./register.js",
+    "./compat": "./compat/index.js",
+    "./compat/to-native": "./compat/to-native.js"
+  },
+  "main": "index.js",
+  "bin": {
+    "yieldx": "bin/yieldx.js"
+  },
+  "files": [
+    "bin/",
+    "compat/",
+    "index.js",
+    "mock.js",
+    "register.js",
+    "worker.js"
+  ],
+  "directories": {
+    "test": "test"
+  },
   "scripts": {
     "test": "node bin/yieldx.js",
     "lint": "eslint"
   },
-  "exports": {
-    ".": "./index.js",
-    "./register": "./register.js",
-    "./compat/to-native": "./compat/to-native.js"
-  },
-  "engines": {
-    "node": ">=24.16.0"
-  },
-  "devEngines": {
-    "runtime": {
-      "name": "node",
-      "version": ">=24.16.0",
-      "onFail": "error"
-    }
-  },
   "devDependencies": {
     "@types/node": "^25.9.1",
     "neostandard": "^0.13.0"
+  },
+  "engines": {
+    "node": ">=22.15.0"
   }
 }
