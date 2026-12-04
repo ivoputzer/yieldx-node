@@ -4,7 +4,10 @@
   "private": true,
   "type": "module",
   "bin": "bin/yieldx.js",
-  "scripts": {},
+  "scripts": {
+    "test": "node bin/yieldx.js",
+    "lint": "eslint ."
+  },
   "exports": {
     ".": "./index.js",
     "./register": "./register.js",
