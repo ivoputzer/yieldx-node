@@ -1,7 +1,6 @@
 {
   "name": "yieldx",
-  "version": "0.0.0-draft.0",
-  "private": true,
+  "version": "0.0.0-draft.1",
   "type": "module",
   "bin": "bin/yieldx.js",
   "scripts": {
