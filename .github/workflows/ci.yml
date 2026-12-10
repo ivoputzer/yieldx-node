@@ -43,10 +43,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { node-version: '20', experimental: true }
-          - { node-version: '22.0.0', experimental: true }
-          - { node-version: '22.14.0', experimental: true }
-          - { node-version: '22.15.0', experimental: false }
+          - { node-version: '18.0.0', experimental: true }
+          - { node-version: '18.18.0', experimental: false }
+          - { node-version: '18', experimental: false }
+          - { node-version: '19', experimental: false }
+          - { node-version: '20', experimental: false }
           - { node-version: '22', experimental: false }
           - { node-version: '24', experimental: false }
           - { node-version: '26', experimental: false }

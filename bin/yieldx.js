@@ -47,36 +47,35 @@ try {
   process.exitCode = 1
 }
 
-async function runWorkerPool (files, parallel, options) {
-  const { promise, resolve, reject } = Promise.withResolvers()
-  const globalStats = { pass: 0, fail: 0, skip: 0, todo: 0, suite: 0 }
+function runWorkerPool (files, parallel, options) {
+  return new Promise((resolve, reject) => {
+    const globalStats = { pass: 0, fail: 0, skip: 0, todo: 0, suite: 0 }
 
-  let fileIndex = 0
-  let activeWorkers = Math.min(parallel, files.length)
-  if (activeWorkers === 0) return resolve(globalStats)
+    let fileIndex = 0
+    let activeWorkers = Math.min(parallel, files.length)
+    if (activeWorkers === 0) return resolve(globalStats)
 
-  for (let i = 0; i < activeWorkers; i++) {
-    const worker = new Worker(new URL('../worker.js', import.meta.url))
+    for (let i = 0; i < activeWorkers; i++) {
+      const worker = new Worker(new URL('../worker.js', import.meta.url))
 
-    // Dynamic Queue Load-Balancing: Worker asks for next file automatically
-    worker.on('message', (msg) => {
-      if (msg.type === 'error') return reject(new Error(msg.error))
-      for (const key in msg.stats) globalStats[key] += msg.stats[key]
+      // Dynamic Queue Load-Balancing: Worker asks for next file automatically
+      worker.on('message', (msg) => {
+        if (msg.type === 'error') return reject(new Error(msg.error))
+        for (const key in msg.stats) globalStats[key] += msg.stats[key]
 
-      if (fileIndex < files.length) worker.postMessage({ file: files[fileIndex++], options })
-      else worker.postMessage('exit')
-    })
+        if (fileIndex < files.length) worker.postMessage({ file: files[fileIndex++], options })
+        else worker.postMessage('exit')
+      })
 
-    worker.on('error', reject)
-    worker.on('exit', (code) => {
-      if (code !== 0) return reject(new Error(`Worker exited with code ${code}`))
-      if (--activeWorkers === 0) resolve(globalStats)
-    })
+      worker.on('error', reject)
+      worker.on('exit', (code) => {
+        if (code !== 0) return reject(new Error(`Worker exited with code ${code}`))
+        if (--activeWorkers === 0) resolve(globalStats)
+      })
 
-    worker.postMessage({ file: files[fileIndex++], options }) // Ignite
-  }
-
-  return promise
+      worker.postMessage({ file: files[fileIndex++], options }) // Ignite
+    }
+  })
 }
 
 async function runSerial (files, options) {

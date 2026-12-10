@@ -1,5 +1,10 @@
-import { strictEqual, deepStrictEqual } from 'node:assert'
+import { strictEqual, deepStrictEqual, match } from 'node:assert'
+import { execFile as execFileCb } from 'node:child_process'
+import { promisify } from 'node:util'
 import { toNative } from '../compat/index.js'
+import { runEntry } from '../compat/to-native.js'
+
+const execFile = promisify(execFileCb)
 
 export default async function * suite () {
   yield ['.toNative(label, suite, runner)', function * () {
@@ -62,6 +67,53 @@ export default async function * suite () {
       strictEqual(root.children.length, 2)
       strictEqual(root.children[1].name, 'Inner Suite')
       strictEqual(root.children[1].children[0].name, 'Inner Task', 'Must drill into sub-generators')
+    }]
+  }]
+
+  yield ['.runEntry(file, active, load, bridge)', function * () {
+    yield ['Skips when outside a test worker or missing file', async () => {
+      strictEqual(await runEntry('suite.test.js', false), false)
+      strictEqual(await runEntry('', true), false)
+    }]
+
+    yield ['Skips modules without a default generator export', async () => {
+      const ran = await runEntry('plain.js', true, async () => ({ default: 42 }))
+      strictEqual(ran, false)
+    }]
+
+    yield ['Bridges default generator exports to toNative', async () => {
+      const calls = []
+      async function * Gen () {}
+      const ran = await runEntry(
+        'test/dsl.test.js',
+        true,
+        async () => ({ default: Gen }),
+        async (label, fn) => calls.push([label, fn])
+      )
+      strictEqual(ran, true)
+      deepStrictEqual(calls, [['test/dsl.test.js', Gen]])
+    }]
+  }]
+
+  yield ['--import hooks (e2e)', function * () {
+    yield ['Executes yielded subtests via --import yieldx/compat/to-native', async () => {
+      const { NODE_TEST_CONTEXT: _, NODE_TEST_WORKER_ID: __, ...env } = process.env
+      const { stdout } = await execFile(
+        process.execPath,
+        ['--test', '--import', 'yieldx/compat/to-native', '--test-reporter=tap', 'test/dsl.test.js'],
+        { env }
+      )
+      match(stdout, /ok 1 - test`` creates a standard execution tuple/)
+      match(stdout, /1\.\.3/)
+    }]
+
+    yield ['Executes standalone suites via --import yieldx/register', async () => {
+      const { stdout } = await execFile(
+        process.execPath,
+        ['--import', 'yieldx/register', 'test/dsl.test.js']
+      )
+      match(stdout, /test`` creates a standard execution tuple/)
+      match(stdout, /ℹ tests 3/)
     }]
   }]
 }

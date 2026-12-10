@@ -11,4 +11,11 @@ export default [
     ignores: resolveIgnoresFromGitignore()
   }),
   plugins.n.configs['flat/recommended'],
+  {
+    rules: {
+      'n/no-unsupported-features/node-builtins': ['error', {
+        ignores: ['util.parseArgs', 'test', 'test.describe']
+      }]
+    }
+  }
 ]
