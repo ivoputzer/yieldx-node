@@ -1,21 +1,59 @@
 name: CI / PR Checks
 on:
-  pull_request:
   push:
-    branches-ignore:
-      - main
+    branches: ['**']
+  pull_request:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  lint-test:
+  lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: lts/*
-      - run: npm install
-      - run: npx eslint
-      - run: npm test
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run lint
+
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          package-manager-cache: false
+      - run: npm run lcov
+      - uses: coverallsapp/github-action@v2
+        with:
+          file: lcov.info
+
+  test:
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { node-version: '20', experimental: true }
+          - { node-version: '22.0.0', experimental: true }
+          - { node-version: '22.14.0', experimental: true }
+          - { node-version: '22.15.0', experimental: false }
+          - { node-version: '22', experimental: false }
+          - { node-version: '24', experimental: false }
+          - { node-version: '26', experimental: false }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+          package-manager-cache: false
+      - run: npm run test
