@@ -46,6 +46,7 @@
   },
   "scripts": {
     "test": "node bin/yieldx.js",
+    "lcov": "node --test --import yieldx/compat/to-native --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info",
     "lint": "eslint"
   },
   "devDependencies": {
