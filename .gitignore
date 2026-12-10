@@ -4,3 +4,4 @@ node_modules/
 *.tgz
 *.md
 !readme.md
+package-lock.json
