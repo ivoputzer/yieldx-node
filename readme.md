@@ -9,8 +9,8 @@
 
 # YIELDX
 
-> [!WARNING]
-> **Early Draft / Proof of Concept (`0.0.0-draft`):** `yieldx` is experimental and **not production ready**. APIs, CLI flags, and behavior may change without notice — feel free to try it out and break things!
+> [!CAUTION]
+> **Proof of Concept (`0.0.0-draft.x`):** `yieldx` is experimental and **not production ready**. APIs, CLI flags, and behavior may change without notice — feel free to try it out and break things!
 
 A hyper-minimalist, zero-dependency testing primitive and runner built on native V8 Asynchronous Generators.
 
