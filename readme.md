@@ -1,5 +1,11 @@
-YIELDX
----
+[![ci](https://img.shields.io/github/actions/workflow/status/ivoputzer/yieldx-node/ci.yml?style=flat-square&label=ci)](https://github.com/ivoputzer/yieldx-node/actions/workflows/ci.yml)
+[![cd](https://img.shields.io/github/actions/workflow/status/ivoputzer/yieldx-node/cd.yml?style=flat-square&label=cd)](https://github.com/ivoputzer/yieldx-node/actions/workflows/cd.yml)
+[![dependencies](https://img.shields.io/badge/dependencies-0-blue.svg?style=flat-square&colorB=44CC11)](package.json)
+[![linter](https://img.shields.io/badge/coding%20style-neostandard-brightgreen.svg?style=flat-square)](https://github.com/neostandard/neostandard)
+[![coverage](https://img.shields.io/coverallsCoverage/github/ivoputzer/yieldx-node?branch=main&style=flat-square)](https://coveralls.io/github/ivoputzer/yieldx-node?branch=main)
+
+# YIELDX
+
 > [!WARNING]
 > **Early Draft / Proof of Concept (`0.0.0-draft`):** `yieldx` is experimental and **not production ready**. APIs, CLI flags, and behavior may change without notice — feel free to try it out and break things!
 
