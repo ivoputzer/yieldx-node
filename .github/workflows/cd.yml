@@ -1,53 +1,73 @@
 name: CD / Auto-Publish
 on:
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - ".github/**"
+  workflow_run:
+    workflows: ['CI / PR Checks']
+    types: [completed]
+    branches: [main]
 
 permissions:
-  contents: write
-  id-token: write # required for provenance signing
-jobs:
-  test-publish:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: lts/*
-          package-manager-cache: false
+  contents: read
 
-      - run: npm install
-      - run: npx eslint
-      - run: npm test
+jobs:
+  verify:
+    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.version.outputs.publish }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Check npm version
         id: version
         run: |
           NAME=$(jq -r .name package.json)
           VERSION=$(jq -r .version package.json)
-          PUBLISHED=$(npm view "${NAME}@${VERSION}" version 2>/dev/null || true)
+          STATUS=$(curl -s -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/${NAME}/${VERSION}")
 
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if [ "$PUBLISHED" = "$VERSION" ]; then
+          if [ "$STATUS" = "200" ]; then
             echo "$NAME@$VERSION is already on npm. Skipping publish."
             echo "publish=false" >> "$GITHUB_OUTPUT"
-          else
+          elif [ "$STATUS" = "404" ]; then
             echo "$NAME@$VERSION is not on npm yet. Proceeding with publish."
             echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Unexpected npm registry status: $STATUS" >&2
+            exit 1
           fi
 
+  publish:
+    needs: verify
+    if: needs.verify.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write # required for provenance signing
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          registry-url: 'https://registry.npmjs.org'
+
+      # - name: Check package payload
+      #   run: |
+      #     FILES=$(npm pack --dry-run --json | jq -r '.[0].files[].path' | sort)
+      #     echo "$FILES"
+      #     echo "$FILES" | grep -vxE 'index\.js|index\.d\.ts|package\.json|readme\.md' && exit 1 || true
+
       - name: Publish to npm
-        if: steps.version.outputs.publish == 'true'
         run: npm publish --provenance --access public --tag latest
 
       - name: Create GitHub release
-        if: steps.version.outputs.publish == 'true'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VERSION="v${{ steps.version.outputs.version }}"
+          VERSION="v${{ needs.verify.outputs.version }}"
           TARBALL=$(npm pack)
           gh release create "$VERSION" "$TARBALL" --title "$VERSION" --generate-notes
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
