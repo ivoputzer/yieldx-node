@@ -9,10 +9,10 @@
 
 # YIELDX
 
-> [!CAUTION]
-> **Proof of Concept (`0.0.0-draft.x`):** `yieldx` is experimental and **not production ready**. APIs, CLI flags, and behavior may change without notice — feel free to try it out and break things!
-
 A hyper-minimalist, zero-dependency testing primitive and runner built on native V8 Asynchronous Generators.
+
+> [!CAUTION]
+> **Proof of Concept (`yieldx@0.0.0-draft.x`):** This package is experimental and **not production ready**. APIs, CLI flags, and behavior may change without notice — feel free to try it out and break things!
 
 Depending on your use case, `yieldx` can be up to **~35x faster** than standard test runners by avoiding eager AST generation and massive class instantiations.
 
