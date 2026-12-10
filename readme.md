@@ -1,8 +1,11 @@
 [![ci](https://img.shields.io/github/actions/workflow/status/ivoputzer/yieldx-node/ci.yml?style=flat-square&label=ci)](https://github.com/ivoputzer/yieldx-node/actions/workflows/ci.yml)
 [![cd](https://img.shields.io/github/actions/workflow/status/ivoputzer/yieldx-node/cd.yml?style=flat-square&label=cd)](https://github.com/ivoputzer/yieldx-node/actions/workflows/cd.yml)
 [![dependencies](https://img.shields.io/badge/dependencies-0-blue.svg?style=flat-square&colorB=44CC11)](package.json)
-[![linter](https://img.shields.io/badge/coding%20style-neostandard-brightgreen.svg?style=flat-square)](https://github.com/neostandard/neostandard)
+[![linter](https://img.shields.io/badge/style-neostandard-brightgreen.svg?style=flat-square)](https://github.com/neostandard/neostandard)
 [![coverage](https://img.shields.io/coverallsCoverage/github/ivoputzer/yieldx-node?branch=main&style=flat-square)](https://coveralls.io/github/ivoputzer/yieldx-node?branch=main)
+[![node](https://img.shields.io/badge/node-22.16%2B-blue.svg?style=flat-square)](https://nodejs.org/docs/latest-v22.x/api)
+[![version](https://img.shields.io/npm/v/wss.svg?style=flat-square&colorB=007EC6)](https://www.npmjs.com/package/wss)
+[![license](https://img.shields.io/badge/license-WTFNMFPL-blue.svg?style=flat-square&colorB=007EC6)](https://spdx.org/licenses/WTFNMFPL)
 
 # YIELDX
 
